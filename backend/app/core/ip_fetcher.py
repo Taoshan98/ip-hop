@@ -1,6 +1,6 @@
+import ipaddress
 import httpx
 import logging
-import re
 from tenacity import retry, stop_after_attempt, wait_fixed, retry_if_exception_type
 from app.core.exceptions import IPFetchError
 
@@ -24,12 +24,12 @@ class IPFetcher:
         self.timeout = timeout
 
     def _validate_ip(self, ip: str) -> bool:
-        """Validates if the string is a valid IPv4 address."""
-        # Simple regex for IPv4
-        pattern = r"^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$"
-        if re.match(pattern, ip):
-            return True
-        return False
+        """Validates if the string is a valid global (public) IPv4 address."""
+        try:
+            addr = ipaddress.IPv4Address(ip)
+            return addr.is_global
+        except ValueError:
+            return False
 
     @retry(stop=stop_after_attempt(3), wait=wait_fixed(2), retry=retry_if_exception_type(httpx.HTTPError))
     async def _fetch_from_url(self, client: httpx.AsyncClient, url: str) -> str:

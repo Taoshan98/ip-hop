@@ -1,4 +1,5 @@
 import logging
+import re
 from sqlalchemy.orm import Session
 from app.models import Domain, Provider, IPHistory
 from app.core import security
@@ -10,6 +11,11 @@ from app.providers.duckdns import DuckDNSProvider
 from app.providers.noip import NoIPProvider
 
 logger = logging.getLogger(__name__)
+_SECRET_QUERY_RE = re.compile(r"([?&](?:token|api_key|apikey|password|secret)=)[^&\s'\"]+", re.IGNORECASE)
+
+
+def _sanitize_error_message(message: str) -> str:
+    return _SECRET_QUERY_RE.sub(r"\1[REDACTED]", message)
 
 class DDNSService:
     
@@ -81,8 +87,9 @@ class DDNSService:
                 return False
 
         except Exception as e:
-            logger.error(f"Update failed: {e}")
-            self._log_history(domain.id, current_ip, "FAILED", str(e))
+            safe_msg = _sanitize_error_message(str(e))
+            logger.error(f"Update failed: {safe_msg}")
+            self._log_history(domain.id, current_ip, "FAILED", safe_msg)
             domain.last_update_status = "FAILED"
             self.db.commit()
             raise e

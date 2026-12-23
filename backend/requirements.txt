@@ -4,8 +4,8 @@ tenacity
 fastapi
 uvicorn[standard]
 sqlalchemy
-passlib[bcrypt]
-python-jose[cryptography]
+bcrypt>=4.0.0
+PyJWT>=2.10.0,<3.0.0
 cryptography
 apscheduler
 python-multipart

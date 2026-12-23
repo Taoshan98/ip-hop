@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
@@ -15,12 +16,18 @@ async def lifespan(app: FastAPI):
     if scheduler.scheduler.running:
         scheduler.shutdown()
 
-app = FastAPI(title="ip-hop API", version="1.0.0", lifespan=lifespan)
+enable_docs = os.getenv("ENABLE_DOCS", "false").lower() in ("1", "true", "yes")
+app = FastAPI(
+    title="ip-hop API",
+    version="1.0.3",
+    lifespan=lifespan,
+    docs_url="/docs" if enable_docs else None,
+    openapi_url="/openapi.json" if enable_docs else None,
+    redoc_url=None,
+)
 
-origins = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000"
-]
+cors_env = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+origins = [origin.strip() for origin in cors_env.split(",") if origin.strip()]
 
 app.add_middleware(
     CORSMiddleware,

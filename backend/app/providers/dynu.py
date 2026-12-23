@@ -1,3 +1,4 @@
+import re
 import httpx
 import logging
 from typing import TYPE_CHECKING
@@ -8,6 +9,7 @@ if TYPE_CHECKING:
     from app.schemas.providers import DomainConfig
 
 logger = logging.getLogger(__name__)
+_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 class DynuProvider(DDNSProvider):
     """
@@ -36,6 +38,10 @@ class DynuProvider(DDNSProvider):
         
         if not domain_id or not domain_name:
             logger.error(f"Dynu configuration incomplete for domain {domain_name}. ID is required.")
+            return False
+
+        if not _ID_PATTERN.fullmatch(str(domain_id)):
+            logger.error(f"Invalid Dynu domain_id format for {domain_name}.")
             return False
 
         url = f'{self.API_URL}/{domain_id}'
