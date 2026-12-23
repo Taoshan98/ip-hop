@@ -2,16 +2,15 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func, Integer
 from datetime import datetime, timedelta, UTC
-from app.db.base import SessionLocal
-from app.models import Domain, Provider, IPHistory
-from app.api.v1.endpoints.auth import get_db, oauth2_scheme
+from app.models import Domain, Provider, IPHistory, User
+from app.api.v1.endpoints.auth import get_db, get_current_user
 
 router = APIRouter()
 
 @router.get("/dashboard")
 def get_dashboard_metrics(
     db: Session = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
+    current_user: User = Depends(get_current_user)
 ):
     """
     Get dashboard metrics including domain stats, success rates, and provider statistics.
@@ -87,7 +86,7 @@ def get_dashboard_metrics(
 @router.get("/response-time")
 def get_response_time_metrics(
     db: Session = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
+    current_user: User = Depends(get_current_user)
 ):
     """
     Get average IP update response time metrics over different time periods.
@@ -121,7 +120,7 @@ def get_response_time_metrics(
 @router.get("/ip-changes")
 def get_ip_change_frequency(
     db: Session = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
+    current_user: User = Depends(get_current_user)
 ):
     """
     Track IP address change frequency over time.
@@ -167,7 +166,7 @@ def get_ip_change_frequency(
 @router.get("/provider-stats")
 def get_provider_success_rates(
     db: Session = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
+    current_user: User = Depends(get_current_user)
 ):
     """
     Get detailed success rate statistics per provider.
@@ -225,7 +224,7 @@ def get_provider_success_rates(
 @router.get("/uptime")
 def get_system_uptime(
     db: Session = Depends(get_db),
-    token: str = Depends(oauth2_scheme)
+    current_user: User = Depends(get_current_user)
 ):
     """
     Calculate system uptime and reliability metrics.
@@ -276,7 +275,7 @@ def get_system_uptime(
 @router.get("/activity")
 def get_recent_activity(
     db: Session = Depends(get_db),
-    token: str = Depends(oauth2_scheme),
+    current_user: User = Depends(get_current_user),
     limit: int = 20
 ):
     """

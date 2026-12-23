@@ -1,3 +1,4 @@
+import re
 import httpx
 import logging
 from typing import TYPE_CHECKING
@@ -8,6 +9,7 @@ if TYPE_CHECKING:
     from app.schemas.providers import DomainConfig
 
 logger = logging.getLogger(__name__)
+_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 class CloudflareProvider(DDNSProvider):
     """
@@ -39,6 +41,10 @@ class CloudflareProvider(DDNSProvider):
         
         if not zone_id or not record_id:
             logger.error(f"Cloudflare configuration incomplete for {domain_name}. zone_id and record_id are required.")
+            return False
+
+        if not _ID_PATTERN.fullmatch(str(zone_id)) or not _ID_PATTERN.fullmatch(str(record_id)):
+            logger.error(f"Invalid Cloudflare zone_id or record_id format for {domain_name}.")
             return False
 
         url = f'{self.API_URL}/zones/{zone_id}/dns_records/{record_id}'

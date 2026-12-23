@@ -73,8 +73,10 @@ class DuckDNSProvider(DDNSProvider):
                     return False
 
         except httpx.HTTPError as e:
-            logger.error(f"Network error updating DuckDNS: {e}")
-            raise ProviderError(f"Network error: {e}")
+            err_name = type(e).__name__
+            logger.error("Network error updating DuckDNS (%s)", err_name)
+            raise ProviderError(f"Network error ({err_name})")
         except Exception as e:
-            logger.error(f"Unexpected error updating DuckDNS: {e}")
-            raise ProviderError(f"Unexpected error: {e}")
+            err_name = type(e).__name__
+            logger.error("Unexpected error updating DuckDNS (%s)", err_name)
+            raise ProviderError(f"Unexpected error ({err_name})")

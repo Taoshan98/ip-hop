@@ -1,5 +1,5 @@
 # Build stage for frontend
-FROM node:20-alpine3.19 AS frontend-builder
+FROM node:20-alpine3.21 AS frontend-builder
 
 WORKDIR /app/frontend
 
@@ -21,7 +21,7 @@ RUN npm run build
 RUN npm prune --omit=dev
 
 # Build stage for backend
-FROM python:3.12-alpine3.19 AS backend-builder
+FROM python:3.12-alpine3.21 AS backend-builder
 
 WORKDIR /app/backend
 
@@ -40,10 +40,10 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     /opt/venv/bin/pip install --no-cache-dir -r requirements.txt
 
 # Final production stage
-FROM python:3.12-alpine3.19
+FROM python:3.12-alpine3.21
 
 LABEL maintainer="IP-HOP Team"
-LABEL version="1.0.0"
+LABEL version="1.0.3"
 LABEL description="IP-HOP DDNS Management Application"
 
 # Install runtime dependencies only

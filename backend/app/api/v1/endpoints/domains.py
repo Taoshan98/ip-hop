@@ -1,22 +1,23 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
-from app.db.base import SessionLocal
-from app.models import Domain, Provider, IPHistory
+from app.models import Domain, Provider, IPHistory, User
 from app.schemas import resources as schemas
-from app.api.v1.endpoints.auth import get_db, oauth2_scheme
+from app.api.v1.endpoints.auth import get_db, get_current_user
 from app.services.ddns_service import DDNSService
 from app.services.scheduler import get_scheduler
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 @router.get("", response_model=List[schemas.Domain])
-async def read_domains(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)):
+async def read_domains(skip: int = 0, limit: int = 100, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     domains = db.query(Domain).offset(skip).limit(limit).all()
     return domains
 
 @router.post("", response_model=schemas.Domain)
-async def create_domain(domain: schemas.DomainCreate, db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)):
+async def create_domain(domain: schemas.DomainCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     provider = db.query(Provider).filter(Provider.id == domain.provider_id).first()
     if not provider:
         raise HTTPException(status_code=404, detail="Provider not found")
@@ -40,7 +41,7 @@ async def create_domain(domain: schemas.DomainCreate, db: Session = Depends(get_
     return new_domain
 
 @router.put("/{domain_id}", response_model=schemas.Domain)
-async def update_domain(domain_id: int, domain_update: schemas.DomainUpdate, db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)):
+async def update_domain(domain_id: int, domain_update: schemas.DomainUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     db_domain = db.query(Domain).filter(Domain.id == domain_id).first()
     if not db_domain:
         raise HTTPException(status_code=404, detail="Domain not found")
@@ -66,12 +67,12 @@ async def update_domain(domain_id: int, domain_update: schemas.DomainUpdate, db:
     return db_domain
 
 @router.get("/{domain_id}/history", response_model=List[schemas.IPHistory])
-async def read_domain_history(domain_id: int, limit: int = 20, db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)):
+async def read_domain_history(domain_id: int, limit: int = 20, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     history = db.query(IPHistory).filter(IPHistory.domain_id == domain_id).order_by(IPHistory.timestamp.desc()).limit(limit).all()
     return history
 
 @router.delete("/{domain_id}")
-async def delete_domain(domain_id: int, db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)):
+async def delete_domain(domain_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     domain = db.query(Domain).filter(Domain.id == domain_id).first()
     if not domain:
         raise HTTPException(status_code=404, detail="Domain not found")
@@ -85,7 +86,7 @@ async def delete_domain(domain_id: int, db: Session = Depends(get_db), token: st
     return {"message": "Domain deleted successfully"}
 
 @router.post("/{domain_id}/update_ip")
-async def update_domain_ip(domain_id: int, db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)):
+async def update_domain_ip(domain_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     service = DDNSService(db)
     try:
         success = await service.update_domain_ip(domain_id)
@@ -93,7 +94,10 @@ async def update_domain_ip(domain_id: int, db: Session = Depends(get_db), token:
             return {"message": "IP updated successfully"}
         else:
             raise HTTPException(status_code=500, detail="Update failed")
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except Exception:
+        logger.exception("DNS update failed for domain_id=%s", domain_id)
+        raise HTTPException(status_code=500, detail="DNS update failed")
